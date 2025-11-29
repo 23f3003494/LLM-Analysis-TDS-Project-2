@@ -1,0 +1,5 @@
+pip install playwright bs4 langgraph
+playwright install chromium
+pip install google-genai
+pip install openai-whisper // for this ffmpeg needed
+pip install pillow pytesseract  // for this tesseract needed
