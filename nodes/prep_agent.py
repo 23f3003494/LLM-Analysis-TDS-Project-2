@@ -2,8 +2,12 @@ import os
 import json
 import re
 from typing import Any
-
+from dotenv import load_dotenv
 from state import AppState
+from google import genai
+from google.genai import types
+from google.genai.errors import ClientError
+
 from tools import (
     fetch_page,
     fetch_asset,
@@ -13,21 +17,13 @@ from tools import (
     http_request,
 )
 
-from google import genai
-from google.genai import types
-
-# Best Practice: Load from environment variable
-
-
-
-
+load_dotenv()
+Gemini_key = os.getenv("API_GEMINI_KEY")
+API_SECRET = os.getenv("API_SECRET")
+Email= os.getenv("EMAIl")
 GEMINI_API_KEYS = [
-    "API key",
+     Gemini_key
 ]
-
-from google import genai
-from google.genai import types
-from google.genai.errors import ClientError
 
 RETRYABLE_STATUS = {403, 429, 500, 503}  # includes leaked / blocked / rate limit
 
@@ -260,7 +256,7 @@ Rules:
 - For CSVs, call summarize_csv(asset_id) to see columns and sample rows and also provide columns name(if available) and types in task discription.
 - If any api calling required for completion of task so you can scrap the header, url, cookies, token and related information for next node (Dont make any mistake in it).
 - Use these results to infer what the human must do.
-- Email: "23f3003494@ds.study.iitm.ac.in" and Secret: "Hello123" (Use where needed)
+- Email: {Email} and Secret: {API_SECRET} (Use where needed)
 - After the task complitioin answer will be posted via a JSON whose structure would be defined clearly so, describe that properly for next node.
 - Do NOT compute the final answer; only describe the task.
 """

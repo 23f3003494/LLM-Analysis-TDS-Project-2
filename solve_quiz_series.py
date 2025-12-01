@@ -1,7 +1,7 @@
-# solve_quiz_series.py
-
 import json
+import os
 from typing import Optional
+from dotenv import load_dotenv
 from app_agent import build_app
 from state import AppState
 
@@ -51,9 +51,9 @@ def solve_quiz_series(
         print(json.dumps(sub_json, indent=2))
 
         if correct:
-            print("✅ Correct for this quiz.")
+            print("Correct for this quiz.")
         else:
-            print("❌ Incorrect for this quiz.")
+            print("Incorrect for this quiz.")
             if reason:
                 print("Reason from server:", reason)
 
@@ -70,11 +70,14 @@ def solve_quiz_series(
 
     print("\n=== DONE ===")
 
+load_dotenv()
+API_SECRET = os.getenv("API_SECRET")
+Email= os.getenv("EMAIl")
 
 if __name__ == "__main__":
     # Fill with your real values:
-    START_URL = "https://tds-llm-analysis.s-anand.net/demo"
-    EMAIL = "23f3003494@ds.study.iitm.ac.in"
-    SECRET = "Hello123"
+    START_URL = "<quiz-page url>"
+    EMAIL = Email
+    SECRET = API_SECRET
 
     solve_quiz_series(START_URL, EMAIL, SECRET)

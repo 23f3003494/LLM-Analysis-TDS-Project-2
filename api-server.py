@@ -23,7 +23,7 @@ async def run_quiz(request: Request, background_tasks: BackgroundTasks):
     {
       "email": "your email",
       "secret": "your secret",
-      "url": "https://tds-llm-analysis.s-anand.net/demo"
+      "url": "<quiz page-url>"
     }
 
     - Verify `secret` against API_SECRET
@@ -66,12 +66,12 @@ def run_quiz_task(start_url: str, email: str, secret: str):
     Any exceptions are logged but do not affect the HTTP response.
     """
     try:
-        print(f"🚀 Starting quiz solving for {email} at {start_url}")
+        print(f"Starting quiz solving for {email} at {start_url}")
         solve_quiz_series(start_url, email, secret)
-        print(f"✅ Finished quiz solving for {email} at {start_url}")
+        print(f" Finished quiz solving for {email} at {start_url}")
     except Exception as e:
         # You can swap this for proper logging
-        print(f"❌ Error in solve_quiz_series: {e}")
+        print(f" Error in solve_quiz_series: {e}")
 
 
 @app.get("/")

@@ -1,14 +1,26 @@
-# tools.py
 import csv
 import os
 import tempfile
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 import mimetypes
-
+import io
+from contextlib import redirect_stdout
+from typing import Any, Dict        
+import requests
+import base64
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
-import requests  # still used for fetch_asset
+import torch
+import whisper
+from PIL import Image, ImageOps, ImageFilter
+import pytesseract
+import sys
+import subprocess
+from contextlib import redirect_stdout
+from typing import List, Dict
+import pkg_resources 
+
 
 ASSET_ROOT = Path(tempfile.gettempdir()) / "task_assets"
 ASSET_ROOT.mkdir(parents=True, exist_ok=True)
@@ -131,8 +143,7 @@ def fetch_asset(url: str) -> dict:
         "path": str(asset_path),
     }
 
-import torch
-import whisper
+
 
 _whisper_model = None
 
@@ -168,8 +179,7 @@ def transcribe_audio(asset_id: str) -> dict:
             "error": f"Whisper transcription failed: {e}"
         }
 
-from PIL import Image, ImageOps, ImageFilter
-import pytesseract
+
 
 def ocr_image(asset_id: str) -> dict:
     """
@@ -207,9 +217,6 @@ def ocr_image(asset_id: str) -> dict:
         img = img.filter(ImageFilter.SHARPEN)
 
         # 3. Run Tesseract
-        # You can pass config if needed, e.g.:
-        #   config = "--psm 6"  # assume a single uniform block of text
-        #   text = pytesseract.image_to_string(img, lang="eng", config=config)
         text = pytesseract.image_to_string(img, lang="eng")
         text = text.strip()
 
@@ -285,19 +292,6 @@ def _infer_type(values: list[str]) -> str:
         return "numeric"
     return "string"
 
-
-
-
-# tools.py (or exec_tools.py)
-import sys
-import subprocess
-import io
-from contextlib import redirect_stdout
-from typing import List, Dict
-
-import pkg_resources  # comes with setuptools
-
-
 def get_installed_packages() -> dict:
     """
     Return currently installed packages as {name: version}.
@@ -344,9 +338,7 @@ def pip_install_packages(packages: List[str]) -> dict:
 
 
 
-import io
-from contextlib import redirect_stdout
-from typing import Any, Dict
+
 
 def run_python_code(code: str, context: Dict[str, Any] | None = None) -> dict:
     """
@@ -392,9 +384,7 @@ def run_python_code(code: str, context: Dict[str, Any] | None = None) -> dict:
             "stdout": out[-4000:],
         }
         
-        
-import requests
-import base64
+
 
 def http_request(
     url: str,

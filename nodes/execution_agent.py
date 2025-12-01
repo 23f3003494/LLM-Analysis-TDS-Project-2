@@ -1,8 +1,13 @@
 import json
+import os
 import re
 from typing import Any
-
+from dotenv import load_dotenv
 from state import AppState
+from google import genai
+from google.genai import types
+from google.genai.errors import ClientError
+
 from tools import (
     fetch_page,
     fetch_asset,
@@ -15,23 +20,15 @@ from tools import (
     http_request,
 )
 
-from google import genai
-from google.genai import types
 
 MAX_JSON_BYTES = 1 * 1024 * 1024  # 3 MB
 
-
-# DO NOT hardcode API key in real code; use env instead.
-# client = genai.Client(api_key="AIzaSyAoRvu4EfMY8YSaPAK4D0KdV8CbaLMW8dM")
-
+load_dotenv()
+Gemini_key = os.getenv("API_GEMINI_KEY")
+Posting_URL = os.getenv("POST_URL")
 GEMINI_API_KEYS = [
-    "API KEY",
+     Gemini_key
 ]
-
-from google import genai
-from google.genai import types
-from google.genai.errors import ClientError
-
 RETRYABLE_STATUS = {403, 429, 500, 503}  # includes leaked / blocked / rate limit
 
 
@@ -296,8 +293,10 @@ Your job:
 
 Your final output must be ONLY valid JSON which must be in the format of: as given in the structured task description (from the prep agent):
 
+Post JSON to {Posting_URL}(may be changed scrap from page)
+
 for example: (Maybe mostly similar as below)
-{ "POST url" : "<described in the task discription at which json needed to be posted>" (must needed feild)
+{ "POST url" : "Posting_URL"
   "data": {
             "email": "<same email I give you>",
             "secret": "<same secret I give you>",
@@ -355,18 +354,58 @@ Do NOT return explanations. Do NOT wrap JSON in code fences. Only return the JSO
         contents=contents,
         config=config,
                                         )
+        
+        # ----- SAFETY: handle empty candidates or content -----
+        if not response.candidates:
+            _log_and_print(
+                log,
+                "Model returned no candidates, asking it to respond again.",
+            )
+            contents.append(
+                types.Content(
+                    role="user",
+                    parts=[
+                        types.Part(
+                            text=(
+                                "You returned no candidates. Please respond again, "
+                                "using tools if needed, and eventually output ONLY the final JSON."
+                            )
+                        )
+                    ],
+                )
+            )
+            continue
+
 
         candidate = response.candidates[0]
         mc = candidate.content
 
-        # Check for tool calls
-        tool_calls = []
-        if mc.parts:
-            for part in mc.parts:
-                if part.function_call:
-                    tool_calls.append(part.function_call)
+        if mc is None or not getattr(mc, "parts", None):
+            _log_and_print(
+                log,
+                "Model returned empty content or no parts, asking it to respond again.",
+            )
+            contents.append(
+                types.Content(
+                    role="user",
+                    parts=[
+                        types.Part(
+                            text=(
+                                "You returned an empty message. Please respond again, "
+                                "using tools if needed, and then output ONLY the final JSON answer."
+                            )
+                        )
+                    ],
+                )
+            )
+            continue
+
+        # from here on, mc.parts is safe to use
+        parts = mc.parts
 
         # ---- CASE 1: Tool calls ----
+        tool_calls = [part.function_call for part in parts if part.function_call]
+
         if tool_calls:
             contents.append(mc)
             response_parts = []
@@ -387,7 +426,7 @@ Do NOT return explanations. Do NOT wrap JSON in code fences. Only return the JSO
                         result = {"error": str(e)}
 
                 # Only show a snippet of the result in the live log
-                result_snippet = str(result)[:200].replace('\n', ' ')
+                result_snippet = str(result)[:200].replace("\n", " ")
                 _log_and_print(log, f"   -> Result Snippet: {result_snippet}...")
 
                 response_parts.append(
@@ -403,7 +442,7 @@ Do NOT return explanations. Do NOT wrap JSON in code fences. Only return the JSO
             continue
 
         # ---- CASE 2: No tool calls => model is returning final JSON ----
-        text_parts = [p.text for p in (mc.parts or []) if p.text]
+        text_parts = [p.text for p in parts if p.text]
         final_text = "".join(text_parts).strip()
 
         if not final_text:
